@@ -1,0 +1,132 @@
+---
+import Base from '../layouts/Base.astro';
+import { TOP_10, FESTIVAL, LEVEL_LABEL } from '../data/cases';
+
+const num = (n: number) => n.toString().padStart(2, '0');
+
+const compactCategories = (awards: { category: string }[]) => {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const a of awards) {
+    if (!seen.has(a.category)) {
+      seen.add(a.category);
+      out.push(a.category);
+    }
+  }
+  return out.slice(0, 3);
+};
+---
+
+<Base
+  title="Top 10 — Brasil em Cannes 2026"
+  description="Os 10 cases brasileiros mais premiados no Cannes Lions 2026, do mais decorado ao décimo colocado."
+>
+  <header class="site-header">
+    <div class="wrap row">
+      <a class="brand" href="/">
+        <img class="brand-flag" src="/icons/brazil_flag.svg" alt="" width="40" height="28" />
+        Cannes 2026
+        <span class="brand-sub">· Brasil</span>
+      </a>
+      <nav class="nav" aria-label="Atalhos">
+        <a href="/">← Todos os cases</a>
+        <a href={FESTIVAL.sourceUrl} target="_blank" rel="noopener noreferrer">Fonte</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    {/* ---------- INTRO ---------- */}
+    <section class="top10-intro">
+      <div class="wrap">
+        <div class="top10-intro__row">
+          <div class="top10-intro__lead">
+            <div class="hero-eyebrow" data-reveal>
+              <span class="line"></span>
+              <span>Os mais premiados</span>
+            </div>
+            <h1 class="top10-intro__title" data-reveal>
+              Os <em>10</em> cases mais<br />
+              decorados do Brasil.
+            </h1>
+            <p class="top10-intro__lede" data-reveal>
+              Ranking por total de Leões conquistados em Cannes {FESTIVAL.year}. Empate desempata pelo nível mais alto de premiação.
+            </p>
+          </div>
+          <div class="top10-intro__stat" data-reveal>
+            <span class="num">
+              {TOP_10.reduce((a, c) => a + c.total, 0)}
+            </span>
+            <span class="lbl">
+              leões nos<br />top 10
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* ---------- RANKING ---------- */}
+    <section class="top10-section">
+      <div class="wrap">
+        <ol class="top10-list">
+          {TOP_10.map((c, i) => (
+            <li class="top10-row" data-reveal>
+              <a class="top10-link" href={`/case/${c.slug}/?from=top-10`}>
+                <span class="top10-rank" data-rank={num(i + 1)}>
+                  {num(i + 1)}
+                </span>
+                <div class="top10-body">
+                  <div class="top10-meta">
+                    <span class="case-badge" data-level={c.highest}>
+                      <span class="medal" data-level={c.highest}></span>
+                      {LEVEL_LABEL[c.highest]}
+                    </span>
+                    <span class="top10-brand">
+                      <strong>{c.brand}</strong>
+                      <span class="sep">/</span>
+                      <span>{c.agency}</span>
+                    </span>
+                  </div>
+                  <h2 class="top10-name">
+                    {c.name}
+                    {c.ptName && <span class="top10-name__pt">{c.ptName}</span>}
+                  </h2>
+                  <div class="top10-cats">
+                    {compactCategories(c.awards).map((cat) => (
+                      <span class="chip chip--sm" data-level={c.highest}>{cat}</span>
+                    ))}
+                  </div>
+                </div>
+                <div class="top10-total">
+                  <span class="num">{c.total}</span>
+                  <span class="lbl">{c.total === 1 ? 'leão' : 'leões'}</span>
+                  <span class="top10-arrow" aria-hidden="true">→</span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+
+        <div class="top10-cta" data-reveal>
+          <a href="/">Ver todos os {30} cases →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap row">
+      <div class="lockup" data-reveal>
+        Brasil, <em>62 vezes</em> leão em Cannes {FESTIVAL.year}.
+      </div>
+      <div class="credits" data-reveal>
+        <div>Fonte dos dados</div>
+        <div>
+          <a href={FESTIVAL.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {FESTIVAL.sourceLabel} · Cannes Lions 2026
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</Base>

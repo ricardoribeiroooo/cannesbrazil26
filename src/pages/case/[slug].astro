@@ -1,0 +1,318 @@
+---
+import Base from '../../layouts/Base.astro';
+import {
+  CASES_ORDERED,
+  TOP_10,
+  FESTIVAL,
+  LEVEL_LABEL,
+  type Case,
+  type Award,
+} from '../../data/cases';
+
+export function getStaticPaths() {
+  return CASES_ORDERED.map((c) => ({
+    params: { slug: c.slug },
+    props: { c },
+  }));
+}
+
+interface Props {
+  c: Case;
+}
+
+const { c } = Astro.props;
+
+const awardLabel = (a: Award) => {
+  const lvl = LEVEL_LABEL[a.level];
+  const cnt = a.count && a.count > 1 ? ` ×${a.count}` : '';
+  return `${a.category} · ${lvl}${cnt}`;
+};
+
+/* Emit a tiny index of ALL cases so client JS can compute a filtered subset
+   from URL params and find prev/next. */
+const caseIndex = CASES_ORDERED.map((x) => ({
+  slug: x.slug,
+  name: x.name,
+  ptName: x.ptName ?? null,
+  levels: [...new Set(x.awards.map((a) => a.level))],
+  agency: x.agency,
+  categories: [...new Set(x.awards.map((a) => a.category))],
+  hay: `${x.name} ${x.ptName ?? ''} ${x.brand}`.toLowerCase(),
+}));
+
+const top10Slugs = TOP_10.map((x) => x.slug);
+
+const totalCategories = [...new Set(c.awards.map((a) => a.category))].length;
+---
+
+<Base
+  title={`${c.name} — Brasil em Cannes 2026`}
+  description={`${c.brand} / ${c.agency}. ${c.total} ${c.total === 1 ? 'leão' : 'leões'} no Cannes Lions 2026.`}
+>
+  <header class="site-header">
+    <div class="wrap row">
+      <a class="brand" href="/">
+        <img class="brand-flag" src="/icons/brazil_flag.svg" alt="" width="40" height="28" />
+        Cannes 2026
+        <span class="brand-sub">· Brasil</span>
+      </a>
+      <nav class="nav" aria-label="Atalhos">
+        <a class="back-link" data-back-link href="/">← Todos os cases</a>
+        <a class="nav-featured" href="/top-10/">
+          <svg class="nav-featured__star" viewBox="0 0 24 24" aria-hidden="true" width="12" height="12">
+            <path d="M12 1.5 L14.94 8.88 L22.85 9.42 L16.74 14.52 L18.68 22.24 L12 17.94 L5.32 22.24 L7.26 14.52 L1.15 9.42 L9.06 8.88 Z" fill="currentColor" />
+          </svg>
+          Top 10
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="case-page" id="top">
+    {/* ---------- CASE HEAD ---------- */}
+    <section class="case-head">
+      <div class="wrap">
+        <div class="case-head__top" data-reveal>
+          <span class="case-badge" data-level={c.highest}>
+            <span class="medal" data-level={c.highest}></span>
+            {LEVEL_LABEL[c.highest]}
+          </span>
+          <span class="case-total">
+            <em>{c.total}</em>
+            <span class="lbl">{c.total === 1 ? 'leão' : 'leões'}</span>
+          </span>
+        </div>
+
+        <div class="case-meta case-meta--big" data-reveal>
+          <strong>{c.brand}</strong>
+          <span class="sep">/</span>
+          <span>{c.agency}</span>
+        </div>
+
+        <h1 class="case-title" data-reveal>
+          {c.name}
+          {c.ptName && <span class="case-title__pt">{c.ptName}</span>}
+        </h1>
+
+        {c.note && (
+          <p class="case-note" data-reveal>{c.note}</p>
+        )}
+      </div>
+    </section>
+
+    {/* ---------- VIDEO ---------- */}
+    <section class="case-video-section">
+      <div class="wrap wrap--wide">
+        <figure class="case-video" data-reveal>
+          {c.videoUrl ? (
+            <div class="case-video__frame">
+              <iframe
+                src={c.videoUrl}
+                title={`Vídeo do case ${c.name}`}
+                allow="accelerated-sensors; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+          ) : (
+            <div class="case-video__placeholder" aria-label="Vídeo do case ainda não disponível">
+              <div class="case-video__poster">
+                <span class="case-video__poster-name">{c.name}</span>
+                <span class="case-video__poster-meta">{c.brand} · {c.agency}</span>
+              </div>
+              <div class="case-video__badge">
+                <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
+                  <path d="M1 1 L1 15 L13 8 Z" fill="currentColor" />
+                </svg>
+                Vídeo em breve
+              </div>
+            </div>
+          )}
+        </figure>
+      </div>
+    </section>
+
+    {/* ---------- AWARDS ---------- */}
+    <section class="case-awards">
+      <div class="wrap">
+        <div class="case-awards__head" data-reveal>
+          <span class="mono">Premiações</span>
+          <span class="case-awards__count">
+            {c.awards.length} {c.awards.length === 1 ? 'entrada' : 'entradas'} · {totalCategories}{' '}
+            {totalCategories === 1 ? 'categoria' : 'categorias'}
+          </span>
+        </div>
+        <ul class="case-awards__list">
+          {c.awards.map((a) => (
+            <li class="case-awards__row" data-reveal data-award-level={a.level}>
+              <span class="case-awards__category">{a.category}</span>
+              <span class="case-awards__level">
+                <span class="medal" data-level={a.level}></span>
+                {LEVEL_LABEL[a.level]}
+                {a.count && a.count > 1 && <span class="case-awards__mult">×{a.count}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    {/* ---------- PREV / NEXT ---------- */}
+    <nav class="case-nav" aria-label="Navegar entre cases">
+      <div class="wrap">
+        <a class="case-nav__side case-nav__side--prev" data-prev href="/" rel="prev">
+          <span class="mono">Anterior</span>
+          <span class="case-nav__name" data-prev-name>—</span>
+          <span class="case-nav__arrow" aria-hidden="true">←</span>
+        </a>
+        <a class="case-nav__side case-nav__side--next" data-next href="/" rel="next">
+          <span class="mono">Próximo</span>
+          <span class="case-nav__name" data-next-name>—</span>
+          <span class="case-nav__arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </nav>
+
+    {/* ---------- FLOATING SIDE ARROWS ---------- */}
+    <a
+      class="side-arrow side-arrow--prev"
+      data-prev-btn
+      href="/"
+      rel="prev"
+      aria-label="Case anterior"
+    >
+      <span aria-hidden="true">←</span>
+    </a>
+    <a
+      class="side-arrow side-arrow--next"
+      data-next-btn
+      href="/"
+      rel="next"
+      aria-label="Próximo case"
+    >
+      <span aria-hidden="true">→</span>
+    </a>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap row">
+      <div class="lockup" data-reveal>
+        Brasil, <em>62 vezes</em> leão em Cannes {FESTIVAL.year}.
+      </div>
+      <div class="credits" data-reveal>
+        <div>Fonte dos dados</div>
+        <div>
+          <a href={FESTIVAL.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {FESTIVAL.sourceLabel} · Cannes Lions 2026
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script id="case-index" type="application/json" set:html={JSON.stringify(caseIndex)}></script>
+  <script id="top-10-slugs" type="application/json" set:html={JSON.stringify(top10Slugs)}></script>
+  <script define:vars={{ currentSlug: c.slug }}>
+    (function () {
+      const el = document.getElementById('case-index');
+      if (!el || !el.textContent) return;
+      const cases = JSON.parse(el.textContent);
+      const topEl = document.getElementById('top-10-slugs');
+      const top10Slugs = topEl && topEl.textContent ? JSON.parse(topEl.textContent) : [];
+
+      const params = new URLSearchParams(location.search);
+      const from = params.get('from') || '';
+      const filterLevels = (params.get('levels') || '').split(',').filter(Boolean);
+      const filterAgency = params.get('agency') || '';
+      const filterCategory = params.get('category') || '';
+      const filterQ = (params.get('q') || '').toLowerCase().trim();
+
+      function matches(x) {
+        if (filterLevels.length && !x.levels.some((l) => filterLevels.includes(l))) return false;
+        if (filterAgency && x.agency !== filterAgency) return false;
+        if (filterCategory && !x.categories.includes(filterCategory)) return false;
+        if (filterQ && !x.hay.includes(filterQ)) return false;
+        return true;
+      }
+
+      // Subset comes from the source page:
+      //   - from=top-10 → the Top 10 in ranking order
+      //   - otherwise → filtered subset from home
+      let subset;
+      if (from === 'top-10') {
+        subset = top10Slugs
+          .map((s) => cases.find((c) => c.slug === s))
+          .filter(Boolean);
+      } else {
+        subset = cases.filter(matches);
+      }
+
+      const idx = subset.findIndex((x) => x.slug === currentSlug);
+      const preserve = params.toString();
+      const qs = preserve ? `?${preserve}` : '';
+
+      let prev = null;
+      let next = null;
+      if (subset.length > 1 && idx !== -1) {
+        prev = subset[(idx - 1 + subset.length) % subset.length];
+        next = subset[(idx + 1) % subset.length];
+      } else {
+        // Current case is not in the subset — fall back to the full ordered list
+        const fullIdx = cases.findIndex((x) => x.slug === currentSlug);
+        if (fullIdx !== -1 && cases.length > 1) {
+          prev = cases[(fullIdx - 1 + cases.length) % cases.length];
+          next = cases[(fullIdx + 1) % cases.length];
+        }
+      }
+
+      const prevBar = document.querySelector('[data-prev]');
+      const nextBar = document.querySelector('[data-next]');
+      const prevName = document.querySelector('[data-prev-name]');
+      const nextName = document.querySelector('[data-next-name]');
+      const prevBtn = document.querySelector('[data-prev-btn]');
+      const nextBtn = document.querySelector('[data-next-btn]');
+      const backLink = document.querySelector('[data-back-link]');
+
+      if (backLink) {
+        if (from === 'top-10') {
+          backLink.setAttribute('href', '/top-10/');
+          backLink.textContent = '← Top 10';
+        } else {
+          backLink.setAttribute('href', `/${qs}`);
+        }
+      }
+
+      function wire(link, target) {
+        if (!link) return;
+        if (!target) {
+          link.setAttribute('hidden', '');
+          return;
+        }
+        link.removeAttribute('hidden');
+        link.setAttribute('href', `/case/${target.slug}/${qs}`);
+      }
+      wire(prevBar, prev);
+      wire(nextBar, next);
+      wire(prevBtn, prev);
+      wire(nextBtn, next);
+      if (prevName && prev) prevName.textContent = prev.name;
+      if (nextName && next) nextName.textContent = next.name;
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+        if (e.key === 'ArrowLeft' && prev) {
+          e.preventDefault();
+          location.href = `/case/${prev.slug}/${qs}`;
+        } else if (e.key === 'ArrowRight' && next) {
+          e.preventDefault();
+          location.href = `/case/${next.slug}/${qs}`;
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          location.href = `/${qs}`;
+        }
+      });
+    })();
+  </script>
+</Base>

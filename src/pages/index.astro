@@ -1,0 +1,430 @@
+---
+import Base from '../layouts/Base.astro';
+import {
+  CASES_ORDERED,
+  ALL_AGENCIES,
+  ALL_CATEGORIES,
+  FESTIVAL,
+  LEVEL_LABEL,
+  LEVEL_ORDER,
+  type Case,
+} from '../data/cases';
+
+const num = (n: number) => n.toString().padStart(2, '0');
+
+const compactCategories = (c: Case) => {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const a of c.awards) {
+    if (!seen.has(a.category)) {
+      seen.add(a.category);
+      out.push(a.category);
+      if (out.length >= 3) break;
+    }
+  }
+  return out;
+};
+
+const cardDataAttrs = (c: Case) => ({
+  'data-slug': c.slug,
+  'data-levels': [...new Set(c.awards.map((a) => a.level))].join(','),
+  'data-agency': c.agency,
+  'data-categories': [...new Set(c.awards.map((a) => a.category))].join('|'),
+  'data-name': `${c.name} ${c.ptName ?? ''} ${c.brand}`.toLowerCase(),
+});
+---
+
+<Base title="Brasil em Cannes 2026 — 62 Leões">
+  <header class="site-header">
+    <div class="wrap row">
+      <a class="brand" href="/">
+        <img class="brand-flag" src="/icons/brazil_flag.svg" alt="" width="40" height="28" />
+        Cannes 2026
+        <span class="brand-sub">· Brasil</span>
+      </a>
+      <nav class="nav" aria-label="Atalhos">
+        <a href="#filtros">Filtros</a>
+        <a href="#cases">Todos os cases</a>
+        <a href={FESTIVAL.sourceUrl} target="_blank" rel="noopener noreferrer">Fonte</a>
+        <a class="nav-featured" href="/top-10/">
+          <svg class="nav-featured__star" viewBox="0 0 24 24" aria-hidden="true" width="12" height="12">
+            <path d="M12 1.5 L14.94 8.88 L22.85 9.42 L16.74 14.52 L18.68 22.24 L12 17.94 L5.32 22.24 L7.26 14.52 L1.15 9.42 L9.06 8.88 Z" fill="currentColor" />
+          </svg>
+          Top 10
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    {/* ---------- HERO ---------- */}
+    <section class="hero">
+      <div class="wrap content">
+        <div class="hero-eyebrow" data-reveal>
+          <span class="line"></span>
+          <span>Vitrine dos vencedores brasileiros</span>
+        </div>
+
+        <h1 class="hero-title" data-reveal>
+          {FESTIVAL.totalLions} <em>Leões</em><br />
+          para o Brasil.
+        </h1>
+
+        <p class="hero-lede" data-reveal>
+          Os {CASES_ORDERED.length} cases brasileiros premiados no Cannes Lions {FESTIVAL.year}. Clique em um nível para filtrar, ou entre em qualquer case para ver o vídeo em tamanho grande.
+        </p>
+
+        <div class="hero-tally" data-reveal>
+          <button class="cell" data-level-filter="GP" data-level="GP" type="button">
+            <span class="num">{FESTIVAL.gp}</span>
+            <span class="lbl">Grand Prix</span>
+          </button>
+          <button class="cell" data-level-filter="Ouro" data-level="Ouro" type="button">
+            <span class="num">{FESTIVAL.gold}</span>
+            <span class="lbl">Ouros</span>
+          </button>
+          <button class="cell" data-level-filter="Prata" data-level="Prata" type="button">
+            <span class="num">{FESTIVAL.silver}</span>
+            <span class="lbl">Pratas</span>
+          </button>
+          <button class="cell" data-level-filter="Bronze" data-level="Bronze" type="button">
+            <span class="num">{FESTIVAL.bronze}</span>
+            <span class="lbl">Bronzes</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    {/* ---------- FILTER BAR ---------- */}
+    <section class="filter-bar" id="filtros">
+      <div class="wrap">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label class="filter-label">Nível</label>
+            <div class="level-chips" role="group" aria-label="Filtrar por nível">
+              {LEVEL_ORDER.map((lv) => (
+                <button
+                  type="button"
+                  class="level-chip"
+                  data-level-toggle={lv}
+                  data-level={lv}
+                  aria-pressed="false"
+                >
+                  <span class="medal" data-level={lv}></span>
+                  {LEVEL_LABEL[lv]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="f-agency">Agência</label>
+            <div class="select-wrap">
+              <select id="f-agency" data-filter="agency">
+                <option value="">Todas</option>
+                {ALL_AGENCIES.map((a) => <option value={a}>{a}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label" for="f-category">Categoria</label>
+            <div class="select-wrap">
+              <select id="f-category" data-filter="category">
+                <option value="">Todas</option>
+                {ALL_CATEGORIES.map((cat) => <option value={cat}>{cat}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-group filter-group--search">
+            <label class="filter-label" for="f-q">Buscar</label>
+            <input
+              id="f-q"
+              type="search"
+              placeholder="Nome, marca…"
+              autocomplete="off"
+              data-filter="q"
+            />
+          </div>
+
+          <div class="filter-group filter-group--meta">
+            <span class="filter-count" data-count>{CASES_ORDERED.length} cases</span>
+            <button type="button" class="filter-clear" data-clear>Limpar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* ---------- CASES GRID ---------- */}
+    <section class="section section--cases" id="cases">
+      <div class="wrap">
+        <div class="cases-grid" data-grid>
+          {CASES_ORDERED.map((c) => {
+            const cats = compactCategories(c);
+            const attrs = cardDataAttrs(c);
+            return (
+              <a
+                class="case-card"
+                href={`/case/${c.slug}/`}
+                data-card
+                {...attrs}
+              >
+                <div class="case-card__top">
+                  <span class="case-card__badge" data-level={c.highest}>
+                    <span class="medal" data-level={c.highest}></span>
+                    {LEVEL_LABEL[c.highest]}
+                  </span>
+                  <span class="case-card__total">
+                    {c.total}
+                    <span class="lbl">{c.total === 1 ? 'leão' : 'leões'}</span>
+                  </span>
+                </div>
+
+                <div class="case-card__body">
+                  <div class="case-card__meta">
+                    <strong>{c.brand}</strong>
+                    <span class="sep">/</span>
+                    <span>{c.agency}</span>
+                  </div>
+                  <h3 class="case-card__name">
+                    {c.name}
+                    {c.ptName && <span class="pt">{c.ptName}</span>}
+                  </h3>
+                </div>
+
+                <div class="case-card__foot">
+                  <div class="case-card__cats">
+                    {cats.map((cat) => (
+                      <span class="chip chip--sm" data-level={c.highest}>{cat}</span>
+                    ))}
+                  </div>
+                  <span class="case-card__arrow" aria-hidden="true">→</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+
+        <div class="cases-empty" data-empty hidden>
+          <p>Nenhum case bate com esse filtro.</p>
+          <button type="button" class="filter-clear" data-clear>Limpar filtros</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap row">
+      <div class="lockup" data-reveal>
+        Brasil, <em>62 vezes</em> leão em Cannes {FESTIVAL.year}.
+      </div>
+      <div class="credits" data-reveal>
+        <div>Fonte dos dados</div>
+        <div>
+          <a href={FESTIVAL.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {FESTIVAL.sourceLabel} · Cannes Lions 2026
+          </a>
+        </div>
+        <div style="opacity: 0.6; margin-top: 0.5rem;">
+          Vitrine independente · Sem afiliação oficial com o Cannes Lions
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const grid = document.querySelector('[data-grid]');
+      const cards = Array.from(document.querySelectorAll('[data-card]')) as HTMLAnchorElement[];
+      const empty = document.querySelector('[data-empty]') as HTMLElement | null;
+      const countEl = document.querySelector('[data-count]') as HTMLElement | null;
+      const levelChips = Array.from(
+        document.querySelectorAll('[data-level-toggle]')
+      ) as HTMLButtonElement[];
+      const tallyCells = Array.from(
+        document.querySelectorAll('[data-level-filter]')
+      ) as HTMLButtonElement[];
+      const agencySel = document.querySelector('[data-filter="agency"]') as HTMLSelectElement | null;
+      const catSel = document.querySelector('[data-filter="category"]') as HTMLSelectElement | null;
+      const searchIn = document.querySelector('[data-filter="q"]') as HTMLInputElement | null;
+      const clearBtns = Array.from(document.querySelectorAll('[data-clear]')) as HTMLButtonElement[];
+
+      if (!grid) return;
+
+      type State = { levels: Set<string>; agency: string; category: string; q: string };
+
+      const state: State = {
+        levels: new Set<string>(),
+        agency: '',
+        category: '',
+        q: '',
+      };
+
+      // ------- URL <-> state -------
+      function readUrl() {
+        const p = new URLSearchParams(location.search);
+        const lv = (p.get('levels') || '').split(',').filter(Boolean);
+        state.levels = new Set(lv);
+        state.agency = p.get('agency') || '';
+        state.category = p.get('category') || '';
+        state.q = p.get('q') || '';
+      }
+
+      function writeUrl(push = false) {
+        const p = new URLSearchParams();
+        if (state.levels.size) p.set('levels', [...state.levels].join(','));
+        if (state.agency) p.set('agency', state.agency);
+        if (state.category) p.set('category', state.category);
+        if (state.q) p.set('q', state.q);
+        const qs = p.toString();
+        const url = qs ? `?${qs}` : location.pathname;
+        if (push) history.pushState({}, '', url);
+        else history.replaceState({}, '', url);
+      }
+
+      function currentParams(): string {
+        const p = new URLSearchParams();
+        if (state.levels.size) p.set('levels', [...state.levels].join(','));
+        if (state.agency) p.set('agency', state.agency);
+        if (state.category) p.set('category', state.category);
+        if (state.q) p.set('q', state.q);
+        const s = p.toString();
+        return s ? `?${s}` : '';
+      }
+
+      // ------- UI sync -------
+      function syncUi() {
+        levelChips.forEach((chip) => {
+          const lv = chip.dataset.levelToggle!;
+          const active = state.levels.has(lv);
+          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+          chip.classList.toggle('is-active', active);
+        });
+        tallyCells.forEach((cell) => {
+          const lv = cell.dataset.levelFilter!;
+          const active = state.levels.has(lv) && state.levels.size === 1;
+          cell.classList.toggle('is-active', active);
+        });
+        if (agencySel) agencySel.value = state.agency;
+        if (catSel) catSel.value = state.category;
+        if (searchIn) searchIn.value = state.q;
+      }
+
+      // ------- Card filter -------
+      function match(card: HTMLAnchorElement): boolean {
+        if (state.levels.size) {
+          const cardLevels = (card.dataset.levels || '').split(',');
+          const hit = [...state.levels].some((lv) => cardLevels.includes(lv));
+          if (!hit) return false;
+        }
+        if (state.agency && card.dataset.agency !== state.agency) return false;
+        if (state.category) {
+          const cats = (card.dataset.categories || '').split('|');
+          if (!cats.includes(state.category)) return false;
+        }
+        if (state.q) {
+          const needle = state.q.toLowerCase();
+          if (!(card.dataset.name || '').includes(needle)) return false;
+        }
+        return true;
+      }
+
+      function apply() {
+        let n = 0;
+        const params = currentParams();
+        cards.forEach((card) => {
+          const ok = match(card);
+          card.classList.toggle('is-hidden', !ok);
+          if (ok) {
+            n++;
+            const slug = card.dataset.slug!;
+            card.href = `/case/${slug}/${params}`;
+          }
+        });
+        if (countEl) countEl.textContent = n === 1 ? '1 case' : `${n} cases`;
+        if (empty) {
+          if (n === 0) empty.removeAttribute('hidden');
+          else empty.setAttribute('hidden', '');
+        }
+      }
+
+      // ------- Events -------
+      levelChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const lv = chip.dataset.levelToggle!;
+          if (state.levels.has(lv)) state.levels.delete(lv);
+          else state.levels.add(lv);
+          writeUrl();
+          syncUi();
+          apply();
+        });
+      });
+
+      tallyCells.forEach((cell) => {
+        cell.addEventListener('click', () => {
+          const lv = cell.dataset.levelFilter!;
+          // Toggle: if only this level is active, clear. Otherwise, set to only this.
+          if (state.levels.size === 1 && state.levels.has(lv)) {
+            state.levels.clear();
+          } else {
+            state.levels = new Set([lv]);
+          }
+          writeUrl();
+          syncUi();
+          apply();
+          const filterBar = document.getElementById('filtros');
+          if (filterBar) filterBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      if (agencySel) {
+        agencySel.addEventListener('change', () => {
+          state.agency = agencySel.value;
+          writeUrl();
+          apply();
+        });
+      }
+      if (catSel) {
+        catSel.addEventListener('change', () => {
+          state.category = catSel.value;
+          writeUrl();
+          apply();
+        });
+      }
+      if (searchIn) {
+        let t: number | undefined;
+        searchIn.addEventListener('input', () => {
+          window.clearTimeout(t);
+          t = window.setTimeout(() => {
+            state.q = searchIn.value.trim();
+            writeUrl();
+            apply();
+          }, 150);
+        });
+      }
+      clearBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.levels.clear();
+          state.agency = '';
+          state.category = '';
+          state.q = '';
+          writeUrl();
+          syncUi();
+          apply();
+        });
+      });
+
+      window.addEventListener('popstate', () => {
+        readUrl();
+        syncUi();
+        apply();
+      });
+
+      // ------- Init -------
+      readUrl();
+      syncUi();
+      apply();
+    })();
+  </script>
+</Base>

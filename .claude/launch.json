@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "astro-dev",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd /d C:\\dev\\cannes2026 && npm run dev"],
+      "port": 4321,
+      "autoPort": false
+    }
+  ]
+}

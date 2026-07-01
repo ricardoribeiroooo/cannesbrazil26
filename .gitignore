@@ -1,0 +1,8 @@
+node_modules
+_node_modules_stuck
+dist
+.astro
+.env
+.env.production
+.DS_Store
+Thumbs.db
